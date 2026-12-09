@@ -13,15 +13,19 @@ Latest stable `envsubst` [prebuilt binaries for 64-bit Linux, or Mac OS X][relea
 
 ###### Linux and MacOS
 ```console
-curl -L https://github.com/a8m/envsubst/releases/download/v1.2.0/envsubst-`uname -s`-`uname -m` -o envsubst
-chmod +x envsubst
-sudo mv envsubst /usr/local/bin
+arch=$(uname -m)
+case "$arch" in
+  aarch64) arch=arm64 ;;
+esac
+curl -fL "https://github.com/a8m/envsubst/releases/latest/download/envsubst-$(uname -s)-$arch" -o envsubst &&
+  chmod +x envsubst &&
+  sudo mv envsubst /usr/local/bin
 ```
 
 ###### Windows
 Download the latest prebuilt binary from [releases page][releases], or if you have curl installed:
 ```console
-curl -L https://github.com/a8m/envsubst/releases/download/v1.2.0/envsubst.exe
+curl.exe -fL https://github.com/a8m/envsubst/releases/latest/download/envsubst.exe -o envsubst.exe
 ```
 
 ##### With go
