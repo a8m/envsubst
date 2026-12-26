@@ -38,6 +38,21 @@ echo 'welcome $HOME ${USER:=a8m}' | envsubst
 envsubst -help
 ```
 
+#### Listing variable names
+
+Use `-v` or `--variables` with a single quoted format argument. This prints
+one name per occurrence, in order, without reading stdin or substituting values.
+
+```sh
+envsubst --variables '$HOST:${PORT}/$HOST'
+# HOST
+# PORT
+# HOST
+```
+
+Like GNU envsubst, this mode recognizes simple `$NAME` and `${NAME}` references.
+It does not list `NAME` from expressions such as `${NAME:-default}`.
+
 #### Imposing restrictions
 There are three command line flags with which you can cause the substitution to stop with an error code, should the restriction associated with the flag not be met. This can be handy if you want to avoid creating e.g. configuration files with unset or empty parameters.
 Setting a `-fail-fast` flag in conjunction with either no-unset or no-empty or both will result in a faster feedback loop, this can be especially useful when running through a large file or byte array input, otherwise a list of errors is returned.
