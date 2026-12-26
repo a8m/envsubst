@@ -7,21 +7,25 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"regexp"
 
 	"github.com/a8m/envsubst/parse"
 )
 
 var (
-	input    = flag.String("i", "", "")
-	output   = flag.String("o", "", "")
-	noDigit  = flag.Bool("no-digit", false, "")
-	noUnset  = flag.Bool("no-unset", false, "")
-	noEmpty  = flag.Bool("no-empty", false, "")
-	failFast = flag.Bool("fail-fast", false, "")
+	variables bool
+	input     = flag.String("i", "", "")
+	output    = flag.String("o", "", "")
+	noDigit   = flag.Bool("no-digit", false, "")
+	noUnset   = flag.Bool("no-unset", false, "")
+	noEmpty   = flag.Bool("no-empty", false, "")
+	failFast  = flag.Bool("fail-fast", false, "")
 )
 
 var usage = `Usage: envsubst [options...] <input>
+       envsubst -v SHELL-FORMAT
 Options:
+  -v, --variables  Print variable names in SHELL-FORMAT, ignoring stdin.
   -i         Specify file input, otherwise use last argument as input file.
              If no input file is specified, read from stdin.
   -o         Specify file output. If none is specified, write to stdout.
@@ -31,11 +35,34 @@ Options:
   -fail-fast Fail on first error otherwise display all failures if restrictions are set.
 `
 
+// Like gettext, list only simple $NAME and ${NAME} references.
+var reference = regexp.MustCompile(`\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))`)
+
+func listVariables(w io.Writer, format string) error {
+	for _, match := range reference.FindAllStringSubmatch(format, -1) {
+		if _, err := fmt.Fprintln(w, match[1]+match[2]); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func main() {
+	flag.BoolVar(&variables, "v", false, "")
+	flag.BoolVar(&variables, "variables", false, "")
 	flag.Usage = func() {
-		fmt.Fprint(os.Stderr, fmt.Sprintf(usage))
+		fmt.Fprint(os.Stderr, usage)
 	}
 	flag.Parse()
+	if variables {
+		if flag.NArg() != 1 {
+			usageAndExit("Expected exactly one SHELL-FORMAT argument.")
+		}
+		if err := listVariables(os.Stdout, flag.Arg(0)); err != nil {
+			errorAndExit(err)
+		}
+		return
+	}
 	var reader *bufio.Reader
 	if *input != "" {
 		file, err := os.Open(*input)
@@ -81,7 +108,7 @@ func main() {
 	if *failFast {
 		parserMode = parse.Quick
 	}
-	restrictions := &parse.Restrictions{*noUnset, *noEmpty, *noDigit}
+	restrictions := &parse.Restrictions{NoUnset: *noUnset, NoEmpty: *noEmpty, NoDigit: *noDigit}
 	result, err := (&parse.Parser{Name: "string", Env: os.Environ(), Restrict: restrictions, Mode: parserMode}).Parse(data)
 	if err != nil {
 		errorAndExit(err)
@@ -97,7 +124,7 @@ func main() {
 
 func usageAndExit(msg string) {
 	if msg != "" {
-		fmt.Fprintf(os.Stderr, msg)
+		fmt.Fprint(os.Stderr, msg)
 		fmt.Fprintf(os.Stderr, "\n\n")
 	}
 	flag.Usage()
