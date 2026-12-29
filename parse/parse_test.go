@@ -131,6 +131,13 @@ var parseTests = []parseTest{
 	{"$var and $OTHER empty +", "${EMPTY+$ALSO_EMPTY}", "", errEmpty},
 	{"$var and $OTHER empty :+", "${EMPTY:+$ALSO_EMPTY}", "", errEmpty},
 
+	{"default variable with suffix", "${NOTSET:-$BAR-suffix}", "bar-suffix", errNone},
+	{"default text before variable", "${NOTSET:-pre$BAR}", "prebar", errNone},
+	{"default variables around text", "${NOTSET:-$BAR/$FOO}", "bar/foo", errNone},
+	{"alternate variable with suffix", "${BAR:+$FOO-suffix}", "foo-suffix", errNone},
+	{"default variable then operator text", "${NOTSET:-$BAR:-x}", "bar:-x", errNone},
+	{"default variable with path suffix", "${NOTSET:-$BAR/.config}", "bar/.config", errNone},
+	{"default variable with port suffix", "${NOTSET:-$BAR:8080}", "bar:8080", errNone},
 	// escaping.
 	{"escape $$var", "FOO $$BAR BAZ", "FOO $BAR BAZ", errNone},
 	{"escape $${subst}", "FOO $${BAR} BAZ", "FOO ${BAR} BAZ", errNone},
