@@ -2,6 +2,7 @@ package parse
 
 import (
 	"fmt"
+	"strings"
 )
 
 type Node interface {
@@ -104,4 +105,24 @@ func (t *SubstitutionNode) String() (string, error) {
 		}
 	}
 	return t.Variable.String()
+}
+
+// listNode is a sequence of nodes evaluated in order, used for a
+// substitution word that mixes text and variables, such as the
+// default in ${VAR:-$HOME/.config}.
+type listNode struct {
+	NodeType
+	nodes []Node
+}
+
+func (t *listNode) String() (string, error) {
+	var b strings.Builder
+	for _, n := range t.nodes {
+		s, err := n.String()
+		if err != nil {
+			return "", err
+		}
+		b.WriteString(s)
+	}
+	return b.String(), nil
 }

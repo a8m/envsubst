@@ -227,14 +227,29 @@ func lexSubstitutionOperator(l *lexer) stateFn {
 	case r == '=':
 		l.emit(itemEquals)
 	case r == ':':
-		switch l.next() {
+		switch l.peek() {
 		case '-':
+			l.next()
 			l.emit(itemColonDash)
 		case '=':
+			l.next()
 			l.emit(itemColonEquals)
 		case '+':
+			l.next()
 			l.emit(itemColonPlus)
+		default:
+			// Not an operator: the colon is part of the word, as in
+			// ${VAR:-$OTHER:8080}. Re-scan it as substitution text
+			// instead of swallowing it and the following rune.
+			l.backup()
+			return lexSubstitution
 		}
+	default:
+		// Not an operator either, as in ${VAR:-$HOME/.config}: the
+		// rune belongs to the word. Re-scan it as substitution text
+		// instead of swallowing it into the next variable token.
+		l.backup()
+		return lexSubstitution
 	}
 	return lexSubstitution
 }

@@ -128,7 +128,7 @@ Loop:
 // Parse substitution. first item is a variable.
 func (p *Parser) action() (Node, error) {
 	var expType itemType
-	var defaultNode Node
+	var defaultParts []Node
 	varNode := NewVariable(p.next().val, p.Env, p.Restrict)
 Loop:
 	for {
@@ -138,24 +138,30 @@ Loop:
 		case itemError:
 			return nil, p.errorf(t.val)
 		case itemVariable:
-			defaultNode = NewVariable(strings.TrimPrefix(t.val, "$"), p.Env, p.Restrict)
+			defaultParts = append(defaultParts, NewVariable(strings.TrimPrefix(t.val, "$"), p.Env, p.Restrict))
 		case itemText:
-			n := NewText(t.val)
-		Text:
-			for {
-				switch p.peek().typ {
-				case itemRightDelim, itemError, itemEOF:
-					break Text
-				default:
-					// patch to accept all kind of chars
-					n.Text += p.next().val
-				}
-			}
-			defaultNode = n
+			defaultParts = append(defaultParts, NewText(t.val))
 		default:
-			expType = t.typ
+			// The first operator token selects the substitution type.
+			// Any later operator token is part of the word itself, as
+			// in ${VAR:-$OTHER:-x}, where the second ":-" is literal.
+			if expType == 0 && len(defaultParts) == 0 {
+				expType = t.typ
+			} else {
+				defaultParts = append(defaultParts, NewText(t.val))
+			}
+		}
+	}
+	var defaultNode Node
+	switch len(defaultParts) {
+	case 0:
+		if expType != 0 {
 			defaultNode = NewText("")
 		}
+	case 1:
+		defaultNode = defaultParts[0]
+	default:
+		defaultNode = &listNode{NodeSubstitution, defaultParts}
 	}
 	return &SubstitutionNode{NodeSubstitution, expType, varNode, defaultNode}, nil
 }
